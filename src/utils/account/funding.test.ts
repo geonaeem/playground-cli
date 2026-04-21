@@ -111,4 +111,44 @@ describe("ensureFunded", () => {
         expect(callArgs.value).toBe(FUND_AMOUNT);
         expect(callArgs.dest).toMatchObject({ type: "Id" });
     });
+
+    it("force: true bypasses the sufficient-balance guard", async () => {
+        mockSubmitAndWatch.mockClear();
+        const { client } = makeClient(50_000_000_000n); // well above MIN_BALANCE
+        await ensureFunded(client, "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY", {
+            force: true,
+        });
+        expect(mockSubmitAndWatch).toHaveBeenCalledTimes(1);
+    });
+
+    it("force: true skips the balance RPC entirely", async () => {
+        mockSubmitAndWatch.mockClear();
+        // No getValue implementation — if `ensureFunded` tries to query, the
+        // mock chain throws and the test fails. This pins the "don't even
+        // read state" contract in place so a future refactor can't quietly
+        // reintroduce a balance check.
+        const client = {
+            assetHub: {
+                query: {
+                    System: {
+                        Account: {
+                            getValue: vi
+                                .fn()
+                                .mockRejectedValue(new Error("should not be called under force")),
+                        },
+                    },
+                },
+                tx: {
+                    Balances: {
+                        transfer_keep_alive: vi.fn().mockReturnValue({ __kind: "t" }),
+                    },
+                },
+            },
+        } as any;
+        await ensureFunded(client, "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY", {
+            force: true,
+        });
+        expect(client.assetHub.query.System.Account.getValue).not.toHaveBeenCalled();
+        expect(mockSubmitAndWatch).toHaveBeenCalledTimes(1);
+    });
 });

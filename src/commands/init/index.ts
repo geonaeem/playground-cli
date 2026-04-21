@@ -7,6 +7,7 @@ import { connect, type LoginHandle } from "../../utils/auth.js";
 export const initCommand = new Command("init")
     .description("Install prerequisites and login via mobile QR")
     .option("-y, --yes", "Skip interactive prompts")
+    .option("--force-fund", "Send a top-up from Alice even if the account is above MIN_BALANCE")
     .action(async (opts) => {
         console.log();
 
@@ -33,6 +34,7 @@ export const initCommand = new Command("init")
             React.createElement(InitScreen, {
                 login,
                 existingAddress,
+                forceFund: Boolean(opts.forceFund),
                 onDone: () => app.unmount(),
             }),
         );

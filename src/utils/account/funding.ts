@@ -27,9 +27,24 @@ export async function checkBalance(client: PaseoClient, address: string): Promis
     return { free, sufficient: free >= MIN_BALANCE };
 }
 
-export async function ensureFunded(client: PaseoClient, address: string): Promise<void> {
-    const { sufficient } = await checkBalance(client, address);
-    if (sufficient) return;
+export interface EnsureFundedOptions {
+    /**
+     * Skip the `checkBalance` early-return and send the transfer unconditionally.
+     * Useful for an explicit "--force-fund" CLI escape hatch when someone
+     * wants to top up even though they're nominally above the threshold.
+     */
+    force?: boolean;
+}
+
+export async function ensureFunded(
+    client: PaseoClient,
+    address: string,
+    opts: EnsureFundedOptions = {},
+): Promise<void> {
+    if (!opts.force) {
+        const { sufficient } = await checkBalance(client, address);
+        if (sufficient) return;
+    }
 
     const alice = createDevSigner("Alice");
     await submitAndWatch(

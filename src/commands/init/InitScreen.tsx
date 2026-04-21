@@ -11,10 +11,13 @@ import type { LoginHandle } from "../../utils/auth.js";
 export function InitScreen({
     login,
     existingAddress,
+    forceFund = false,
     onDone,
 }: {
     login: LoginHandle | null;
     existingAddress: string | null;
+    /** Passed through to `AccountSetup` — enables `--force-fund` CLI flag. */
+    forceFund?: boolean;
     onDone: () => void;
 }) {
     const needsQr = login !== null;
@@ -69,7 +72,11 @@ export function InitScreen({
             <DependencyList onDone={handleDepsDone} />
 
             {loggedInAddress && depsComplete && (
-                <AccountSetup address={loggedInAddress} onDone={handleAccountDone} />
+                <AccountSetup
+                    address={loggedInAddress}
+                    forceFund={forceFund}
+                    onDone={handleAccountDone}
+                />
             )}
 
             {allDone && (

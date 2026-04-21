@@ -62,9 +62,11 @@ export function formatMb(bytes: bigint): string {
 
 export function AccountSetup({
     address,
+    forceFund = false,
     onDone,
 }: {
     address: string;
+    forceFund?: boolean;
     onDone: (success: boolean) => void;
 }) {
     const [steps, setSteps] = useState<StepState[]>([
@@ -108,16 +110,16 @@ export function AccountSetup({
             try {
                 const before = await checkBalance(client, address);
                 if (cancelled) return;
-                if (before.sufficient) {
+                if (before.sufficient && !forceFund) {
                     update(0, { status: "ok", value: formatPas(before.free) });
                     funded = true;
                 } else {
                     update(0, {
                         status: "active",
                         value: formatPas(before.free),
-                        hint: "funding…",
+                        hint: forceFund && before.sufficient ? "force-funding…" : "funding…",
                     });
-                    await ensureFunded(client, address);
+                    await ensureFunded(client, address, { force: forceFund });
                     if (cancelled) return;
                     // Optimistic post-balance: avoids a second RPC call that
                     // could read a stale best-block and display the old value.
@@ -216,7 +218,7 @@ export function AccountSetup({
             // hang on an in-flight mobile sign request.
             session?.destroy();
         };
-    }, [address, onDone]);
+    }, [address, forceFund, onDone]);
 
     return (
         <Section title="account">
